@@ -1,0 +1,5 @@
+**
+!ptz_bridge/
+!ptz_bridge/*.py
+!ptz_bridge/Dockerfile
+**/__pycache__/

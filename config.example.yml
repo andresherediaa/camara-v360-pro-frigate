@@ -1,0 +1,77 @@
+# Frigate 0.18.2. One physical camera, two independent lens recordings.
+mqtt:
+  enabled: false
+
+detect:
+  enabled: false
+  width: 640
+  height: 360
+  fps: 1
+
+motion:
+  enabled: false
+
+birdseye:
+  enabled: false
+
+ffmpeg:
+  output_args:
+    # Copy H.264 video; convert the camera's G.711 audio to AAC for MP4.
+    record: preset-record-generic-audio-aac
+
+record:
+  enabled: true
+  continuous:
+    days: 0.25
+  alerts:
+    retain:
+      days: 0
+  detections:
+    retain:
+      days: 0
+
+go2rtc:
+  streams:
+    puerta_lente_1:
+      - "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@{FRIGATE_CAMERA_HOST}:8554/profile0"
+    puerta_lente_1_sub:
+      - "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@{FRIGATE_CAMERA_HOST}:8554/profile1"
+    puerta_lente_2:
+      - "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@{FRIGATE_CAMERA_HOST}:8554/profile100"
+    puerta_lente_2_sub:
+      - "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@{FRIGATE_CAMERA_HOST}:8554/profile101"
+
+cameras:
+  puerta_lente_1:
+    onvif:
+      host: ptz-bridge
+      port: 8000
+      user: ""
+      password: ""
+      profile: puerta_ptz
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/puerta_lente_1
+          input_args: preset-rtsp-restream
+          roles: [record]
+        - path: rtsp://127.0.0.1:8554/puerta_lente_1_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    live:
+      streams:
+        Fluido: puerta_lente_1_sub
+        Full HD: puerta_lente_1
+
+  puerta_lente_2:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/puerta_lente_2
+          input_args: preset-rtsp-restream
+          roles: [record]
+        - path: rtsp://127.0.0.1:8554/puerta_lente_2_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    live:
+      streams:
+        Fluido: puerta_lente_2_sub
+        Full HD: puerta_lente_2

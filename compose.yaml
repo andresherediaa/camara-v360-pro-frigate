@@ -1,0 +1,66 @@
+name: camaras360
+
+services:
+  frigate:
+    container_name: camaras360-frigate
+    image: ${FRIGATE_IMAGE:-ghcr.io/blakeblackshear/frigate:0.18.2}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    shm_size: "256mb"
+    environment:
+      FRIGATE_CAMERA_HOST: ${FRIGATE_CAMERA_HOST:?Define FRIGATE_CAMERA_HOST in .env}
+      FRIGATE_CAMERA_USER: ${FRIGATE_CAMERA_USER:?Define FRIGATE_CAMERA_USER in .env}
+      FRIGATE_CAMERA_PASSWORD: ${FRIGATE_CAMERA_PASSWORD:?Define FRIGATE_CAMERA_PASSWORD in .env}
+    volumes:
+      - type: bind
+        source: ./config
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${FRIGATE_STORAGE_PATH:?Define FRIGATE_STORAGE_PATH in .env}
+        target: /media/frigate
+        bind:
+          create_host_path: false
+      - type: tmpfs
+        target: /tmp/cache
+        tmpfs:
+          size: 268435456
+    ports:
+      - "8971:8971"
+      - "8555:8555/tcp"
+      - "8555:8555/udp"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  ptz-bridge:
+    build:
+      context: .
+      dockerfile: ptz_bridge/Dockerfile
+    container_name: camaras360-ptz
+    user: "${PTZ_UID:-1000}:${PTZ_GID:-1000}"
+    restart: unless-stopped
+    stop_grace_period: 10s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      # Discovery replies originate from a dynamic camera port. A fixed UDP
+      # mapping is needed to receive them through Docker's bridge NAT.
+      - "33210:33210/udp"
+    volumes:
+      - type: bind
+        source: ./config/ptz.json
+        target: /run/ptz.json
+        read_only: true
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
