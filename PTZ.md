@@ -75,6 +75,15 @@ usuario, definir `PTZ_UID` y `PTZ_GID` en `.env` para que pueda leer ese archivo
 No se publica el puerto HTTP ONVIF 8000 en el host; solo es accesible desde la
 red de Docker. El puente no implementa autenticación ONVIF propia.
 
+### Docker Desktop en Windows
+
+Docker Desktop no conserva necesariamente el puerto UDP de salida que PPCS usa
+para recibir la respuesta de descubrimiento de la cámara. En ese entorno, detener
+el servicio `ptz-bridge`, ejecutar `tools/start_ptz_bridge_windows.ps1` y usar
+`host: host.docker.internal` en el bloque ONVIF de Frigate. El lanzador restringe
+las solicitudes al origen local usado por Docker Desktop; no se deben publicar
+los puertos 8000 ni 33210 en el router.
+
 Se publica UDP **33210**, que también se usa como puerto local del cliente PPCS.
 Esto permite recibir las respuestas de descubrimiento desde el puerto dinámico
 de la cámara atravesando el NAT de Docker. No se necesita `network_mode: host`.

@@ -238,7 +238,14 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, message, *args):
         LOG.debug(message, *args)
 
+    def _client_allowed(self):
+        allowed = self.server.allowed_clients
+        return not allowed or self.client_address[0] in allowed
+
     def do_GET(self):
+        if not self._client_allowed():
+            self.send_error(403)
+            return
         if self.path != '/health':
             self.send_error(404)
             return
@@ -247,6 +254,9 @@ class Handler(BaseHTTPRequestHandler):
         self._reply(200, payload, 'application/json')
 
     def do_POST(self):
+        if not self._client_allowed():
+            self.send_error(403)
+            return
         try:
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= 32768:
@@ -291,6 +301,10 @@ def main():
     server = ThreadingHTTPServer(('0.0.0.0', 8000), Handler)
     server.controller = controller
     server.base = os.environ.get('PTZ_BASE_URL', 'http://ptz-bridge:8000')
+    server.allowed_clients = {
+        address.strip() for address in os.environ.get('PTZ_ALLOWED_CLIENTS', '').split(',')
+        if address.strip()
+    }
     def shutdown(signum, frame):
         threading.Thread(target=server.shutdown, daemon=True).start()
     signal.signal(signal.SIGTERM, shutdown)
