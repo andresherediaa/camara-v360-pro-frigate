@@ -1,1 +1,10 @@
 __pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+config/
+diagnostics/
+recordings/
+.venv/
+.pytest_cache/
