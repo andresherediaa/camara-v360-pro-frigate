@@ -1,5 +1,1 @@
-frigate/
-.env
-config/
-diagnostics/
 __pycache__/
