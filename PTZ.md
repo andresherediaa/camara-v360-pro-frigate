@@ -33,11 +33,13 @@ Verificaciones realizadas:
   en esta prueba el estado de la aplicación en el teléfono por Wi-Fi.
 - Seis pruebas automatizadas de protocolo, fragmentación/reordenamiento,
   traducción ONVIF, validación de entrada y parada por temporizador.
+- En el despliegue actualizado, la cámara volvió a aparecer en `192.168.1.6`.
+  Se identificó por la misma MAC de red que tenía cuando usaba `.9`. Las cuatro
+  rutas RTSP volvieron a entregar H.264; Frigate grabó y decodificó segmentos
+  nuevos de ambas lentes, y repitió las cuatro órdenes PTZ tras la reconexión.
 
-Las cámaras estaban deshabilitadas desde el panel antes de las pruebas. La
-verificación habilitó temporalmente la lente 1 sin grabación y después restauró
-los interruptores anteriores. Para usar vídeo y PTZ en el panel, habilitar la
-cámara `puerta_lente_1`. La grabación sigue las opciones que tenga activadas.
+Las cámaras habían quedado deshabilitadas desde el panel antes de esta sesión.
+Ahora ambas están habilitadas y la grabación continua está encendida.
 
 ## Uso desde Frigate
 
@@ -62,7 +64,7 @@ garantía de parada ante pérdida física de comunicación con la cámara.
 
 ```json
 {
-  "host": "192.168.1.9",
+  "host": "192.168.1.6",
   "password": "CONTRASENA_INTERNA_DEL_DISPOSITIVO",
   "user_id": 0,
   "channels": [0],
@@ -126,7 +128,7 @@ Reproducción de la importación, con un QR de compartir propio y visible:
 ```bash
 uv run --with androguard --with cryptography --with Pillow --with zxing-cpp \
   python tools/decode_share_qr.py /ruta/base.apk /ruta/captura-qr.png
-python3 tools/import_ptz_credentials.py diagnostics/share-decoded.json --host 192.168.1.9
+python3 tools/import_ptz_credentials.py diagnostics/share-decoded.json --host 192.168.1.6
 ```
 
 El archivo de parámetros se guarda localmente. No se envía el QR a un servicio
@@ -134,12 +136,10 @@ externo ni se distribuyen claves del APK en el código de este proyecto.
 
 ## Comprobaciones iniciales de investigación
 
-- Cámara accesible en `192.168.1.9`.
-- Frigate continúa saludable durante el diagnóstico. En la comprobación final,
-  ambas cámaras lógicas tienen `enabled: false` en el estado de ejecución, aunque
-  están habilitadas en el archivo. La última grabación es de aproximadamente las
-  00:14 UTC. Esto indica una desactivación en tiempo de ejecución; no se reactivó
-  automáticamente porque puede ser una decisión del usuario desde el panel.
+- Dirección anterior de la cámara: `192.168.1.9`.
+- En una fase inicial Frigate restauró desde su base de datos el estado apagado
+  de ambas cámaras. Se registró para no confundirlo con un fallo de RTSP. Tras la
+  reconexión se habilitaron ambas lentes y se confirmó grabación nueva.
 - Teléfono Xiaomi conectado por USB con ADB autorizado.
 - V360 Pro: paquete `com.dayunlinks.cloudbirds`, versión `7.2.3`.
 - Vista de ambas lentes y panel direccional PTZ visibles en la aplicación.

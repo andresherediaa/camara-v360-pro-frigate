@@ -13,6 +13,8 @@ Despliegue de prueba para una cámara V360 Pro de dos lentes. Frigate oficial
 - `config/config.yml`: configuración activa editable, fuera de Git.
 - `config/`: también contiene la base de datos y el estado de Frigate.
 - `ptz_bridge/`: puente ONVIF a PPCS local para las flechas de movimiento.
+- Servicio `a9-server`: servidor local para cámaras A9/V720 conectadas por protocolo Naxclow.
+- `config/a9/`: configuración persistente del servidor A9.
 - `config/ptz.json`: contraseña interna del dispositivo para PTZ, fuera de Git.
 - `diagnostics/`: registros y capturas locales de las pruebas, fuera de Git.
 - `/home/aha/Downloads/camaras360`: grabaciones, miniaturas y exportaciones.
@@ -52,6 +54,10 @@ son independientes de las credenciales RTSP de la cámara.
 
 Para acceder desde otro dispositivo de la misma red, sustituir `localhost` por
 la IP de esta PC. Los puertos internos 5000, 1984 y RTSP 8554 no están publicados.
+
+En esta PC la cámara responde actualmente en `192.168.1.6`; `.env` y
+`config/ptz.json` ya usan esa dirección. Conviene reservarla en el router para
+evitar que cambie en futuros reinicios.
 
 En la vista en directo aparecen `puerta_lente_1` y `puerta_lente_2`.
 La opción `Fluido` usa 640x360 para reducir ancho de banda y carga del navegador;
@@ -99,6 +105,14 @@ apagada y abrir sus controles PTZ. El puente se comunica directamente con la
 cámara por la LAN y no necesita el teléfono para funcionar. Documentación y
 resultados de pruebas en [PTZ.md](PTZ.md).
 
+La mini A9/V720 se ha añadido como `v720_a9`, con UID `0800e40B3E88`, y un
+servidor local que puede presentar su vídeo como RTSP. **La entrada está pausada
+hasta que la cámara se registre en el servidor local**. Para hacerlo, la red debe
+redirigir `v720.naxclow.com` y los subdominios `*.naxclow.com` al host `192.168.1.8`
+mediante una regla DNS del router/AdGuard y luego reiniciar o reconectar la A9.
+Por ahora no se ha modificado el DNS del router. El panel local del servidor A9
+está limitado a esta PC en `http://localhost:8557`.
+
 ## Verificación inicial realizada
 
 - Contenedor saludable con versión `0.18.2-cfa08c5`.
@@ -110,6 +124,12 @@ resultados de pruebas en [PTZ.md](PTZ.md).
 - Primeros cuatro segmentos por lente registrados en la base de datos, sin
   huecos superiores a un segundo entre segmentos. Es una comprobación inicial,
   no una garantía de continuidad futura.
+- Tras reconectar la cámara y reconstruir con los últimos cambios locales:
+  perfiles RTSP recuperados, ambas lentes habilitadas y grabando, últimos
+  segmentos reproducibles por FFmpeg y control ONVIF/PPCS verificado en las
+  cuatro direcciones. Los servicios Docker aparecen saludables. La métrica de
+  calidad estuvo en `fair` durante la primera hora debido a reconexiones y cortes
+  ocurridos al reconectar el dispositivo; los segmentos recientes siguen llegando.
 
 ## Fuentes
 

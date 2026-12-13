@@ -11,6 +11,7 @@ services:
       FRIGATE_CAMERA_HOST: ${FRIGATE_CAMERA_HOST:?Define FRIGATE_CAMERA_HOST in .env}
       FRIGATE_CAMERA_USER: ${FRIGATE_CAMERA_USER:?Define FRIGATE_CAMERA_USER in .env}
       FRIGATE_CAMERA_PASSWORD: ${FRIGATE_CAMERA_PASSWORD:?Define FRIGATE_CAMERA_PASSWORD in .env}
+      FRIGATE_A9_CAMERA_UID: ${A9_CAMERA_UID:?Define A9_CAMERA_UID in .env}
     volumes:
       - type: bind
         source: ./config
@@ -63,4 +64,43 @@ services:
       driver: json-file
       options:
         max-size: "5m"
+        max-file: "3"
+
+  a9-server:
+    image: ghcr.io/dbuezas/amd64-a9-cam:3.1.7
+    container_name: camaras360-a9
+    restart: unless-stopped
+    command:
+      - -http
+      - :80
+      - -ui
+      - :8557
+      - -port
+      - "6123"
+      - -rtsp
+      - :8556
+      - -host
+      - ${A9_SERVER_HOST:?Define A9_SERVER_HOST in .env}
+      - -log
+      - info
+      - -settings
+      - /data/settings.json
+    volumes:
+      - type: bind
+        source: ./config/a9
+        target: /data
+        bind:
+          create_host_path: false
+    ports:
+      - "${A9_SERVER_HOST:?Define A9_SERVER_HOST in .env}:80:80/tcp"
+      - "${A9_SERVER_HOST:?Define A9_SERVER_HOST in .env}:6123:6123/tcp"
+      - "${A9_SERVER_HOST:?Define A9_SERVER_HOST in .env}:6123:6123/udp"
+      - "127.0.0.1:8557:8557/tcp"
+    expose:
+      - "8556/tcp"
+      - "8557/tcp"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
         max-file: "3"
